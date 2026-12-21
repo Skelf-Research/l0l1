@@ -260,4 +260,4 @@ Built by [Skelf Research](https://skelfresearch.com)
 
 **Related projects:** [compere](https://compere.skelfresearch.com) (pairwise ranking) · [mpl](https://mpl.skelfresearch.com) (agent-comms contracts) · [savanty](https://savanty.skelfresearch.com) (English→constraint solver)
 
-<sub>Released under MIT / Apache-2.0. © Skelf Research Limited.</sub>
+<sub>Released under the MIT License. © Skelf Research Limited.</sub>
