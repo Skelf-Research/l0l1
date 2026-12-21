@@ -230,6 +230,12 @@ pre-commit install
 make test
 ```
 
+### Releasing
+
+1. Bump `version` in `pyproject.toml` and move the `## [Unreleased]` entries in `CHANGELOG.md` into a new `## [X.Y.Z] - YYYY-MM-DD` section (keep `documentation/docs/changelog.md` in step).
+2. Tag and push: `git tag vX.Y.Z && git push origin vX.Y.Z`.
+3. The Release workflow creates the GitHub Release with that changelog section as its notes. It fails if the section is missing.
+
 ## License
 
 MIT License - see [LICENSE](LICENSE)
