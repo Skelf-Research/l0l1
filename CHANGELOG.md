@@ -20,6 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 - Fixed CORS configuration to use environment variables (L0L1_CORS_ORIGINS)
 - Removed hardcoded localhost references, now configurable via environment
+- SSNs are detected: the default PII entity list uses Presidio's `US_SSN` (a configured `SSN` is mapped to it)
+- Overlapping or nested PII findings are merged before anonymization, so no part of an overlapping value is left in the query
+- `l0l1 config-show` masks the password in `DATABASE_URL`
+- The API server (`l0l1 serve`, `l0l1-serve`) listens on `127.0.0.1` by default; set `L0L1_API_HOST=0.0.0.0` or pass `--host 0.0.0.0` to listen on all interfaces (the Docker image already does)
 
 ## [0.2.0] - 2024-01-26
 
