@@ -1,6 +1,8 @@
-from typing import Optional, List
-from pydantic_settings import BaseSettings
-from pydantic import Field
+import json
+from typing import Annotated, Any, List, Optional
+
+from pydantic import Field, field_validator
+from pydantic_settings import BaseSettings, NoDecode
 import os
 
 
@@ -31,7 +33,7 @@ class Settings(BaseSettings):
 
     # PII Detection
     enable_pii_detection: bool = Field(default=True, validation_alias="L0L1_ENABLE_PII_DETECTION")
-    pii_entities: List[str] = Field(
+    pii_entities: Annotated[List[str], NoDecode] = Field(
         default=["PERSON", "EMAIL_ADDRESS", "PHONE_NUMBER", "SSN", "CREDIT_CARD", "IP_ADDRESS"],
         validation_alias="L0L1_PII_ENTITIES"
     )
@@ -45,13 +47,24 @@ class Settings(BaseSettings):
     api_port: int = Field(default=8000, validation_alias="L0L1_API_PORT")
 
     # CORS Settings
-    cors_origins: List[str] = Field(
+    cors_origins: Annotated[List[str], NoDecode] = Field(
         default=["http://localhost:3000", "http://localhost:8000"],
         validation_alias="L0L1_CORS_ORIGINS"
     )
 
     # Logging
     log_level: str = Field(default="INFO", validation_alias="L0L1_LOG_LEVEL")
+
+    @field_validator("pii_entities", "cors_origins", mode="before")
+    @classmethod
+    def _parse_list(cls, value: Any) -> Any:
+        """Accept a JSON list (``["a","b"]``) or a comma-separated string (``a,b``)."""
+        if isinstance(value, str):
+            text = value.strip()
+            if text.startswith("["):
+                return json.loads(text)
+            return [item.strip() for item in text.split(",") if item.strip()]
+        return value
 
     model_config = {
         "env_file": ".env",
