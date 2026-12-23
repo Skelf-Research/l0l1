@@ -2,8 +2,8 @@
 name = "l0l1"
 version = "0.2.0"
 description = "AI-Powered SQL Analysis and Validation Library with Graph-Based Learning"
-authors = [{name = "Dipankar Sarkar", email = "me@dipankar.name"}]
-maintainers = [{name = "Dipankar Sarkar", email = "me@dipankar.name"}]
+authors = [{name = "Dipankar Sarkar", email = "25072+dipankar@users.noreply.github.com"}]
+maintainers = [{name = "Dipankar Sarkar", email = "25072+dipankar@users.noreply.github.com"}]
 readme = "README.md"
 license = {text = "MIT"}
 requires-python = ">=3.11"
