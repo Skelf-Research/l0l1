@@ -230,6 +230,12 @@ pre-commit install
 make test
 ```
 
+### Releasing
+
+1. Bump `version` in `pyproject.toml` and move the `## [Unreleased]` entries in `CHANGELOG.md` into a new `## [X.Y.Z] - YYYY-MM-DD` section (keep `documentation/docs/changelog.md` in step).
+2. Tag and push: `git tag vX.Y.Z && git push origin vX.Y.Z`.
+3. The Release workflow creates the GitHub Release with that changelog section as its notes. It fails if the section is missing.
+
 ## License
 
 MIT License - see [LICENSE](LICENSE)
@@ -254,4 +260,4 @@ Built by [Skelf Research](https://skelfresearch.com)
 
 **Related projects:** [compere](https://compere.skelfresearch.com) (pairwise ranking) · [mpl](https://mpl.skelfresearch.com) (agent-comms contracts) · [savanty](https://savanty.skelfresearch.com) (English→constraint solver)
 
-<sub>Released under MIT / Apache-2.0. © Skelf Research Limited.</sub>
+<sub>Released under the MIT License. © Skelf Research Limited.</sub>
