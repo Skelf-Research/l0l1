@@ -81,7 +81,7 @@ l0l1 serve --reload  # Development mode
 ```
 
 **Options:**
-- `--host, -h` - Server host (default: 0.0.0.0)
+- `--host` - Server host (default: `L0L1_API_HOST`, which defaults to 127.0.0.1)
 - `--port, -p` - Server port (default: 8000)
 - `--reload` - Auto-reload on code changes
 - `--workers` - Number of worker processes

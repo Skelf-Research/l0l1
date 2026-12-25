@@ -13,7 +13,7 @@ from rich import print as rprint
 from ..models.factory import ModelFactory
 from ..services.pii_detector import PIIDetector
 from ..services.learning_service import LearningService
-from ..core.config import settings
+from ..core.config import redact_url, settings
 
 app = typer.Typer(help="l0l1 - SQL Analysis and Validation Library")
 console = Console()
@@ -134,7 +134,7 @@ def config_show():
     table.add_row("AI Provider", settings.default_provider)
     table.add_row("Completion Model", settings.completion_model)
     table.add_row("Embedding Model", settings.embedding_model)
-    table.add_row("Database URL", settings.database_url)
+    table.add_row("Database URL", redact_url(settings.database_url))
     table.add_row("Workspace Directory", settings.workspace_data_dir)
     table.add_row("PII Detection Enabled", str(settings.enable_pii_detection))
     table.add_row("Learning Enabled", str(settings.enable_learning))
@@ -145,7 +145,11 @@ def config_show():
 
 @app.command()
 def serve(
-    host: str = typer.Option("0.0.0.0", "--host", help="Host to serve on"),
+    host: str = typer.Option(
+        settings.api_host,
+        "--host",
+        help="Host to serve on (default 127.0.0.1; use 0.0.0.0 to listen on all interfaces)",
+    ),
     port: int = typer.Option(8000, "--port", help="Port to serve on"),
     reload: bool = typer.Option(False, "--reload", help="Enable auto-reload")
 ):

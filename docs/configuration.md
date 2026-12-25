@@ -32,7 +32,7 @@ l0l1 can be configured via environment variables or a `.env` file.
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `L0L1_API_HOST` | `0.0.0.0` | API server host |
+| `L0L1_API_HOST` | `127.0.0.1` | API server host (use `0.0.0.0` to listen on all interfaces) |
 | `L0L1_API_PORT` | `8000` | API server port |
 | `REDIS_URL` | `redis://localhost:6379/0` | Redis for background tasks |
 

@@ -1,4 +1,5 @@
-from typing import Optional, List
+from typing import List, Optional
+from urllib.parse import urlsplit, urlunsplit
 from pydantic_settings import BaseSettings
 from pydantic import Field
 import os
@@ -32,7 +33,7 @@ class Settings(BaseSettings):
     # PII Detection
     enable_pii_detection: bool = Field(default=True, validation_alias="L0L1_ENABLE_PII_DETECTION")
     pii_entities: List[str] = Field(
-        default=["PERSON", "EMAIL_ADDRESS", "PHONE_NUMBER", "SSN", "CREDIT_CARD", "IP_ADDRESS"],
+        default=["PERSON", "EMAIL_ADDRESS", "PHONE_NUMBER", "US_SSN", "CREDIT_CARD", "IP_ADDRESS"],
         validation_alias="L0L1_PII_ENTITIES"
     )
 
@@ -41,7 +42,8 @@ class Settings(BaseSettings):
     learning_threshold: float = Field(default=0.8, validation_alias="L0L1_LEARNING_THRESHOLD")
 
     # API Settings
-    api_host: str = Field(default="0.0.0.0", validation_alias="L0L1_API_HOST")
+    # Local-only by default; set L0L1_API_HOST=0.0.0.0 (or --host) to listen on all interfaces
+    api_host: str = Field(default="127.0.0.1", validation_alias="L0L1_API_HOST")
     api_port: int = Field(default=8000, validation_alias="L0L1_API_PORT")
 
     # CORS Settings
@@ -58,6 +60,19 @@ class Settings(BaseSettings):
         "case_sensitive": False,
         "extra": "ignore",
     }
+
+
+def redact_url(url: str) -> str:
+    """Return ``url`` with any password replaced by ``***`` (for display and logs)."""
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return url
+    if parts.password is None:
+        return url
+    userinfo, _, hostinfo = parts.netloc.rpartition("@")
+    username = userinfo.split(":", 1)[0]
+    return urlunsplit(parts._replace(netloc=f"{username}:***@{hostinfo}"))
 
 
 settings = Settings()

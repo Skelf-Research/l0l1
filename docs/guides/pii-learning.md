@@ -163,7 +163,7 @@ class PIIDetector:
 
 ```python
 # Fine-tune PII detection
-L0L1_PII_ENTITIES=["PERSON", "EMAIL_ADDRESS", "PHONE_NUMBER", "SSN", "CREDIT_CARD"]
+L0L1_PII_ENTITIES=["PERSON", "EMAIL_ADDRESS", "PHONE_NUMBER", "US_SSN", "CREDIT_CARD"]
 L0L1_LEARNING_THRESHOLD=0.8  # Confidence threshold for learning
 
 # Learning behavior

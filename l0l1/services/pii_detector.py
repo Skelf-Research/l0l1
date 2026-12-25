@@ -7,6 +7,42 @@ from presidio_analyzer.nlp_engine import NlpEngineProvider
 from ..core.config import settings
 
 
+# Presidio entity names for settings values that use a different spelling
+ENTITY_ALIASES = {"SSN": "US_SSN"}
+
+
+def _presidio_entities(entities: List[str]) -> List[str]:
+    """Map configured entity names to Presidio's names, keeping order and dropping duplicates."""
+    mapped: List[str] = []
+    for entity in entities:
+        name = ENTITY_ALIASES.get(entity, entity)
+        if name not in mapped:
+            mapped.append(name)
+    return mapped
+
+
+def _merge_overlapping(findings: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Merge overlapping or nested findings into single non-overlapping spans.
+
+    The merged span covers the union of the overlapping findings and keeps the
+    entity type of the highest-confidence (then longest) finding.
+    """
+    merged: List[Dict[str, Any]] = []
+    for finding in sorted(findings, key=lambda f: (f["start"], -(f["end"] - f["start"]))):
+        if merged and finding["start"] < merged[-1]["end"]:
+            current = merged[-1]
+            best = max(
+                (current, finding),
+                key=lambda f: (f["confidence"], f["end"] - f["start"]),
+            )
+            current["entity_type"] = best["entity_type"]
+            current["confidence"] = best["confidence"]
+            current["end"] = max(current["end"], finding["end"])
+        else:
+            merged.append(dict(finding))
+    return merged
+
+
 class PIIDetector:
     """PII detection and anonymization service."""
 
@@ -36,7 +72,7 @@ class PIIDetector:
         # Use Presidio for advanced detection
         presidio_results = self.analyzer.analyze(
             text=text,
-            entities=settings.pii_entities,
+            entities=_presidio_entities(settings.pii_entities),
             language="en"
         )
 
@@ -57,8 +93,7 @@ class PIIDetector:
             for match in matches:
                 # Check if already found by Presidio
                 overlapping = any(
-                    finding["start"] <= match.start() < finding["end"] or
-                    finding["start"] < match.end() <= finding["end"]
+                    match.start() < finding["end"] and finding["start"] < match.end()
                     for finding in pii_findings
                 )
 
@@ -80,8 +115,12 @@ class PIIDetector:
         if not pii_findings:
             return sql_query, []
 
-        # Sort by start position in reverse order for replacement
-        pii_findings_sorted = sorted(pii_findings, key=lambda x: x["start"], reverse=True)
+        # Merge overlapping spans, then replace from the end so earlier
+        # offsets stay valid
+        merged = _merge_overlapping(pii_findings)
+        for finding in merged:
+            finding["text"] = sql_query[finding["start"]:finding["end"]]
+        pii_findings_sorted = sorted(merged, key=lambda x: x["start"], reverse=True)
 
         anonymized_query = sql_query
         anonymizations = []
@@ -95,7 +134,7 @@ class PIIDetector:
                 replacement = "'user@example.com'"
             elif entity_type in ["PHONE_NUMBER", "PHONE"]:
                 replacement = "'555-0123'"
-            elif entity_type in ["SSN"]:
+            elif entity_type in ["US_SSN", "SSN"]:
                 replacement = "'XXX-XX-XXXX'"
             elif entity_type in ["CREDIT_CARD"]:
                 replacement = "'XXXX-XXXX-XXXX-XXXX'"
