@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- The Docker image builds again (#15).
+- `L0L1_CORS_ORIGINS` and `L0L1_PII_ENTITIES` accept comma-separated values, so copying `.env.example` no longer breaks startup (#9).
+
 ### Changed
 - Migrated from Flask to FastAPI for improved performance and async support
 - Migrated from Click CLI to Typer for better developer experience

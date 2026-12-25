@@ -22,11 +22,13 @@ WORKDIR /app
 # Copy dependency files
 COPY pyproject.toml uv.lock ./
 
-# Install dependencies (production only)
-RUN uv sync --frozen --no-dev --no-editable
+# Install dependencies only (cached layer; the project itself needs README.md and the package)
+RUN uv sync --frozen --no-dev --no-install-project
 
-# Copy application code
+# Copy application code and install the project
+COPY README.md ./
 COPY l0l1/ ./l0l1/
+RUN uv sync --frozen --no-dev --no-editable
 COPY --from=frontend-builder /app/frontend/dist ./frontend/dist
 
 # Create non-root user
@@ -49,4 +51,4 @@ ENV L0L1_API_PORT=8000
 ENV L0L1_LOG_LEVEL=INFO
 
 # Start server
-CMD ["uv", "run", "uvicorn", "l0l1.api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uv", "run", "--no-sync", "uvicorn", "l0l1.api.main:app", "--host", "0.0.0.0", "--port", "8000"]
