@@ -145,8 +145,8 @@ def config_show():
 
 @app.command()
 def serve(
-    host: str = typer.Option("0.0.0.0", "--host", help="Host to serve on"),
-    port: int = typer.Option(8000, "--port", help="Port to serve on"),
+    host: Optional[str] = typer.Option(None, "--host", help="Host to serve on"),
+    port: Optional[int] = typer.Option(None, "--port", help="Port to serve on"),
     reload: bool = typer.Option(False, "--reload", help="Enable auto-reload")
 ):
     """Start the FastAPI server."""
@@ -154,8 +154,8 @@ def serve(
         import uvicorn
         uvicorn.run(
             "l0l1.api.main:app",
-            host=host,
-            port=port,
+            host=settings.api_host if host is None else host,
+            port=settings.api_port if port is None else port,
             reload=reload
         )
     except ImportError:
