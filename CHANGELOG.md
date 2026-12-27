@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Avoid initializing AI and PII services when displaying learning statistics
+
 ### Changed
 - Migrated from Flask to FastAPI for improved performance and async support
 - Migrated from Click CLI to Typer for better developer experience
