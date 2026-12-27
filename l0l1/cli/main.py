@@ -13,6 +13,7 @@ from rich import print as rprint
 from ..models.factory import ModelFactory
 from ..services.pii_detector import PIIDetector
 from ..services.learning_service import LearningService
+from ..services.pattern_store import PatternStore
 from ..core.config import settings
 
 app = typer.Typer(help="l0l1 - SQL Analysis and Validation Library")
@@ -106,8 +107,7 @@ def learning_stats(
     workspace: str = typer.Option("default", "--workspace", "-w", help="Workspace name")
 ):
     """Show learning statistics for a workspace."""
-    learning_service = LearningService()
-    stats = learning_service.get_learning_stats(workspace)
+    stats = PatternStore().get_stats(workspace)
 
     table = Table(title=f"Learning Statistics - Workspace: {workspace}")
     table.add_column("Metric", style="cyan")
