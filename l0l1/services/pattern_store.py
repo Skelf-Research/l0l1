@@ -12,27 +12,20 @@ import threading
 class PatternStore:
     """SQLite-based persistent storage for learned patterns."""
 
-    _instance = None
+    _instances = {}
     _lock = threading.Lock()
 
     def __new__(cls, db_path: str = None):
-        """Singleton pattern to ensure single database connection."""
-        if cls._instance is None:
-            with cls._lock:
-                if cls._instance is None:
-                    cls._instance = super().__new__(cls)
-                    cls._instance._initialized = False
-        return cls._instance
-
-    def __init__(self, db_path: str = None):
-        if self._initialized:
-            return
-
-        self.db_path = db_path or "./data/learning_patterns.db"
-        Path(self.db_path).parent.mkdir(parents=True, exist_ok=True)
-
-        self._init_db()
-        self._initialized = True
+        """Initialize each database once, even when callers use different relative paths."""
+        path = Path(db_path or "./data/learning_patterns.db").resolve()
+        with cls._lock:
+            if path not in cls._instances:
+                store = super().__new__(cls)
+                store.db_path = str(path)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                store._init_db()
+                cls._instances[path] = store
+            return cls._instances[path]
 
     def _get_connection(self) -> sqlite3.Connection:
         """Get a thread-local database connection."""

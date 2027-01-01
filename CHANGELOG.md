@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- `PatternStore` now isolates different database paths and reuses equivalent paths (#14).
+
 ### Changed
 - Migrated from Flask to FastAPI for improved performance and async support
 - Migrated from Click CLI to Typer for better developer experience
