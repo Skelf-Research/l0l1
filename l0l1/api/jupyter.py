@@ -367,6 +367,8 @@ async def get_kernel_info():
         },
         "providers": {
             "current": settings.default_provider,
-            "available": ["openai", "anthropic"]
+            "available": [
+                "openai", "anthropic", "azure", "bedrock"
+            ]
         }
     }

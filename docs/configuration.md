@@ -6,11 +6,75 @@ l0l1 can be configured via environment variables or a `.env` file.
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `L0L1_AI_PROVIDER` | `openai` | AI provider: `openai` or `anthropic` |
+| `L0L1_AI_PROVIDER` | `openai` | AI provider: `openai`, `anthropic`, `azure` or `bedrock` |
 | `OPENAI_API_KEY` | - | OpenAI API key |
 | `ANTHROPIC_API_KEY` | - | Anthropic API key |
 | `L0L1_COMPLETION_MODEL` | `gpt-4o-mini` | Model for completions |
 | `L0L1_EMBEDDING_MODEL` | `text-embedding-3-small` | Model for embeddings |
+| `L0L1_OPENAI_BASE_URL` | SDK default | OpenAI-compatible API root, including the path prefix |
+| `L0L1_ANTHROPIC_BASE_URL` | SDK default | Anthropic API root, before `/v1/messages` |
+
+### Choosing an endpoint
+
+Use a key issued by the endpoint you select. Changing the URL changes who
+receives both the key and the SQL. Use HTTPS for remote services. Remove
+unused SDK environment overrides before testing a new configuration.
+
+For an OpenAI-compatible server, set `L0L1_AI_PROVIDER=openai` and supply
+the root once. Both chat and embeddings use that root. For example, for
+a local server with two installed models, replace the model IDs below
+with their exact local names. Use a dummy key only for an unauthenticated
+loopback server.
+
+```sh
+export L0L1_AI_PROVIDER=openai
+export L0L1_OPENAI_BASE_URL=http://127.0.0.1:11434/v1
+export OPENAI_API_KEY=local-placeholder
+export L0L1_COMPLETION_MODEL=local-chat
+export L0L1_EMBEDDING_MODEL=local-embed
+l0l1 explain 'SELECT 1'
+```
+
+If the server implements only chat, embedding operations will fail there.
+Changing the chat model alone cannot add embedding support.
+
+- **Azure OpenAI v1** can use the same OpenAI configuration with the resource's
+  `/openai/v1` root and deployment names for the models. For versioned Azure
+  APIs, use `L0L1_AI_PROVIDER=azure`, `AZURE_OPENAI_API_KEY`,
+  `L0L1_AZURE_ENDPOINT` (resource root), `L0L1_AZURE_API_VERSION` and
+  `L0L1_AZURE_DEPLOYMENT`. Set `L0L1_AZURE_EMBEDDING_DEPLOYMENT` separately
+  before using embeddings. Both deployments must belong to that resource.
+- **Anthropic** uses `L0L1_AI_PROVIDER=anthropic`, `ANTHROPIC_API_KEY`,
+  `L0L1_COMPLETION_MODEL` and optionally `L0L1_ANTHROPIC_BASE_URL`.
+- **Amazon Bedrock** uses `L0L1_AI_PROVIDER=bedrock`. Install the Anthropic
+  SDK's Bedrock extra (for example, run `uv run --with 'anthropic[bedrock]' l0l1 explain 'SELECT 1'`).
+  Set `AWS_REGION` and `L0L1_COMPLETION_MODEL` to a supported region and
+  Claude model or inference profile ID. The SDK uses the AWS credential chain.
+
+For Bedrock and custom Anthropic routes, embeddings require an explicit
+`L0L1_OPENAI_BASE_URL` plus `OPENAI_API_KEY` for an approved embedding service.
+For the standard Anthropic configuration, setting `OPENAI_API_KEY` alone
+still enables the existing OpenAI embedding fallback. Set the embedding
+root explicitly to keep this traffic on a gateway.
+
+### Data sent to the model provider
+
+The CLI passes these inputs as text. No query result rows are collected
+by these commands. SQL literals, comments, schema contents and error
+messages can all contain sensitive information.
+
+| Command | Inputs sent to the provider | Masking before sending |
+|---|---|---|
+| `validate`, `explain` | SQL and optional schema file contents | None |
+| `complete` | Partial SQL and optional schema file contents | None |
+| `correct` | SQL, optional error message and optional schema file contents | None |
+| `check-pii` | None. Detection and optional anonymization run locally. | No model request |
+
+Run `check-pii --anonymize` separately and review the resulting text before
+submitting it. This does not change the original query or schema file.
+API validation can report PII findings but still passes the original query
+to the model. Learning operations that generate embeddings can send query
+text separately to the configured embedding service.
 
 ## Database Settings
 

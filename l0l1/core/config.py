@@ -1,6 +1,6 @@
 from typing import Optional, List
 from pydantic_settings import BaseSettings
-from pydantic import Field
+from pydantic import Field, field_validator
 import os
 
 
@@ -12,6 +12,43 @@ class Settings(BaseSettings):
     default_provider: str = Field(default="openai", validation_alias="L0L1_AI_PROVIDER")
     openai_api_key: Optional[str] = Field(default=None, validation_alias="OPENAI_API_KEY")
     anthropic_api_key: Optional[str] = Field(default=None, validation_alias="ANTHROPIC_API_KEY")
+
+    openai_base_url: Optional[str] = Field(
+        default=None, validation_alias="L0L1_OPENAI_BASE_URL"
+    )
+    anthropic_base_url: Optional[str] = Field(
+        default=None, validation_alias="L0L1_ANTHROPIC_BASE_URL"
+    )
+    azure_api_key: Optional[str] = Field(
+        default=None, validation_alias="AZURE_OPENAI_API_KEY", repr=False
+    )
+    azure_endpoint: Optional[str] = Field(
+        default=None, validation_alias="L0L1_AZURE_ENDPOINT"
+    )
+    azure_deployment: Optional[str] = Field(
+        default=None, validation_alias="L0L1_AZURE_DEPLOYMENT"
+    )
+    azure_api_version: Optional[str] = Field(
+        default=None, validation_alias="L0L1_AZURE_API_VERSION"
+    )
+    azure_embedding_deployment: Optional[str] = Field(
+        default=None, validation_alias="L0L1_AZURE_EMBEDDING_DEPLOYMENT"
+    )
+
+    @field_validator("openai_base_url", "anthropic_base_url", "azure_endpoint")
+    @classmethod
+    def validate_endpoint(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        from urllib.parse import urlsplit
+
+        endpoint = urlsplit(value)
+        if endpoint.scheme not in ("http", "https") or not endpoint.hostname:
+            raise ValueError("Expected an absolute HTTP(S) endpoint")
+        if (endpoint.username is not None or endpoint.query
+                or endpoint.fragment):
+            raise ValueError("Omit credentials and URL parameters")
+        return value
 
     # Model Settings
     embedding_model: str = Field(default="text-embedding-3-small", validation_alias="L0L1_EMBEDDING_MODEL")
