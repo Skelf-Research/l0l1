@@ -17,6 +17,7 @@ from ..core.config import settings
 
 app = typer.Typer(help="l0l1 - SQL Analysis and Validation Library")
 console = Console()
+PROVIDER_HELP = "AI provider (openai, anthropic, azure, bedrock)"
 
 
 @app.command()
@@ -24,7 +25,9 @@ def validate(
     query: str = typer.Argument(..., help="SQL query to validate"),
     schema_file: Optional[Path] = typer.Option(None, "--schema", "-s", help="Schema file for context"),
     workspace: str = typer.Option("default", "--workspace", "-w", help="Workspace name"),
-    provider: Optional[str] = typer.Option(None, "--provider", "-p", help="AI provider (openai, anthropic)"),
+    provider: Optional[str] = typer.Option(
+        None, "--provider", "-p", help=PROVIDER_HELP
+    ),
     json_output: bool = typer.Option(False, "--json", help="Output in JSON format")
 ):
     """Validate a SQL query."""
@@ -35,7 +38,9 @@ def validate(
 def explain(
     query: str = typer.Argument(..., help="SQL query to explain"),
     schema_file: Optional[Path] = typer.Option(None, "--schema", "-s", help="Schema file for context"),
-    provider: Optional[str] = typer.Option(None, "--provider", "-p", help="AI provider (openai, anthropic)")
+    provider: Optional[str] = typer.Option(
+        None, "--provider", "-p", help=PROVIDER_HELP
+    ),
 ):
     """Explain a SQL query."""
     asyncio.run(_explain_async(query, schema_file, provider))
@@ -46,7 +51,9 @@ def complete(
     partial_query: str = typer.Argument(..., help="Partial SQL query to complete"),
     schema_file: Optional[Path] = typer.Option(None, "--schema", "-s", help="Schema file for context"),
     workspace: str = typer.Option("default", "--workspace", "-w", help="Workspace name"),
-    provider: Optional[str] = typer.Option(None, "--provider", "-p", help="AI provider (openai, anthropic)")
+    provider: Optional[str] = typer.Option(
+        None, "--provider", "-p", help=PROVIDER_HELP
+    ),
 ):
     """Complete a partial SQL query."""
     asyncio.run(_complete_async(partial_query, schema_file, workspace, provider))
@@ -57,7 +64,9 @@ def correct(
     query: str = typer.Argument(..., help="SQL query to correct"),
     error: Optional[str] = typer.Option(None, "--error", "-e", help="Error message"),
     schema_file: Optional[Path] = typer.Option(None, "--schema", "-s", help="Schema file for context"),
-    provider: Optional[str] = typer.Option(None, "--provider", "-p", help="AI provider (openai, anthropic)")
+    provider: Optional[str] = typer.Option(
+        None, "--provider", "-p", help=PROVIDER_HELP
+    ),
 ):
     """Correct a SQL query."""
     asyncio.run(_correct_async(query, error, schema_file, provider))

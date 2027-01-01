@@ -29,7 +29,9 @@ class OpenAIProvider(BaseModel):
 
     def __init__(self, api_key: Optional[str] = None, **kwargs):
         super().__init__(api_key, **kwargs)
-        self.client = AsyncOpenAI(api_key=api_key)
+        self.client = AsyncOpenAI(
+            api_key=api_key, base_url=kwargs.get("base_url")
+        )
         self.embedding_model = kwargs.get("embedding_model", "text-embedding-3-small")
         self.completion_model = kwargs.get("completion_model", "gpt-4o-mini")
 
@@ -160,16 +162,28 @@ class AnthropicProvider(BaseModel):
 
     def __init__(self, api_key: Optional[str] = None, **kwargs):
         super().__init__(api_key, **kwargs)
-        self.client = AsyncAnthropic(api_key=api_key)
+        self.client = AsyncAnthropic(
+            api_key=api_key, base_url=kwargs.get("base_url")
+        )
         self.completion_model = kwargs.get("completion_model", "claude-3-haiku-20240307")
 
     async def generate_embedding(self, text: str, model: Optional[str] = None) -> EmbeddingResponse:
-        # Anthropic doesn't provide embeddings, fallback to OpenAI
         from ..core.config import settings
-        if settings.openai_api_key:
-            openai_provider = OpenAIProvider(api_key=settings.openai_api_key)
-            return await openai_provider.generate_embedding(text, model)
-        raise NotImplementedError("Anthropic doesn't provide embeddings. Configure OpenAI as fallback.")
+        from .factory import ModelFactory
+
+        if not settings.openai_base_url and self._needs_embed_url():
+            raise ValueError(
+                "Set L0L1_OPENAI_BASE_URL for a separate embedding service"
+            )
+        if not settings.openai_api_key:
+            raise NotImplementedError(
+                "Configure an OpenAI-compatible embedding service"
+            )
+        provider = ModelFactory.create_model("openai")
+        return await provider.generate_embedding(text, model)
+
+    def _needs_embed_url(self) -> bool:
+        return self.config.get("base_url") is not None
 
     async def complete_text(
         self,
@@ -283,6 +297,46 @@ Please provide only the corrected SQL query without explanations."""
         return response.content.strip()
 
 
-# Register providers
+class AzureProvider(OpenAIProvider):
+    """Use deployment names for both Azure operations."""
+
+    def __init__(self, api_key=None, **kwargs):
+        from openai import AsyncAzureOpenAI
+
+        BaseModel.__init__(self, api_key, **kwargs)
+        self.completion_model = kwargs["completion_model"]
+        self.embedding_model = kwargs["embedding_model"]
+        if not all((api_key, kwargs["endpoint"], kwargs["api_version"],
+                    self.completion_model)):
+            raise ValueError(
+                "Azure needs an endpoint, API version, key and deployment"
+            )
+        self.client = AsyncAzureOpenAI(
+            api_key=api_key, azure_endpoint=kwargs["endpoint"],
+            api_version=kwargs["api_version"],
+        )
+
+    async def generate_embedding(self, text, model=None) -> EmbeddingResponse:
+        if not (model or self.embedding_model):
+            raise ValueError("Set L0L1_AZURE_EMBEDDING_DEPLOYMENT")
+        return await super().generate_embedding(text, model)
+
+
+class BedrockProvider(AnthropicProvider):
+    """Use the AWS SDK credential chain, never an Anthropic API key."""
+
+    def __init__(self, api_key=None, **kwargs):
+        from anthropic import AsyncAnthropicBedrock
+
+        BaseModel.__init__(self, None, **kwargs)
+        self.completion_model = kwargs["completion_model"]
+        self.client = AsyncAnthropicBedrock()
+
+    def _needs_embed_url(self) -> bool:
+        return True
+
+
 ModelProvider.register("openai", OpenAIProvider)
 ModelProvider.register("anthropic", AnthropicProvider)
+ModelProvider.register("azure", AzureProvider)
+ModelProvider.register("bedrock", BedrockProvider)
